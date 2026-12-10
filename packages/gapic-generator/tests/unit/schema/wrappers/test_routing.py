@@ -170,3 +170,26 @@ def test_routing_parameter_multi_segment_raises():
     )
     with pytest.raises(ValueError):
         param.key
+
+
+@pytest.mark.parametrize(
+    "path_template, value, expected",
+    [
+        ("{id=projects}/**", "projects", {"id": "projects"}),
+        ("{id=projects}/**", "projects/", {"id": "projects"}),
+        ("{id=projects}/**", "projects/a/b", {"id": "projects"}),
+        ("{id=projects}/**", "projects:cancel", {"id": "projects"}),
+        (
+            "{project_id=projects/*}/instances/*/**",
+            "projects/100/instances/200:cancel",
+            {"project_id": "projects/100"},
+        ),
+    ],
+)
+def test_routing_parameter_trailing_wildcard_matches_verb(
+    path_template, value, expected
+):
+    param = wrappers.RoutingParameter("name", path_template)
+    match = param.to_regex().match(value)
+    assert match is not None
+    assert match.groupdict() == expected
