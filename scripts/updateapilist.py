@@ -77,6 +77,14 @@ GENERIC_ISSUE_TRACKER_COMPONENT = "187065"
 # This sentinel value is used to mark cache fields that have not been computed yet.
 NOT_COMPUTED = -1
 
+def _title_from_distribution_name(distribution_name: str) -> str:
+    name = distribution_name
+    for prefix in ("google-cloud-", "google-"):
+        if name.startswith(prefix):
+            name = name[len(prefix):]
+            break
+    return name.replace("-", " ").title()
+
 class CloudClient:
     repo: str = None
     title: str = None
@@ -87,10 +95,13 @@ class CloudClient:
 
     def __init__(self, repo: dict):
         self.repo = repo["repo"]
-        # For now, strip out "Google Cloud" to standardize the titles
-        self.title = repo["name_pretty"].replace("Google ", "").replace("Cloud ", "")
-        self.release_level = repo["release_level"]
         self.distribution_name = repo["distribution_name"]
+        name_pretty = repo.get("name_pretty") or _title_from_distribution_name(
+            self.distribution_name
+        )
+        # For now, strip out "Google Cloud" to standardize the titles
+        self.title = name_pretty.replace("Google ", "").replace("Cloud ", "")
+        self.release_level = repo["release_level"]
         self.issue_tracker = repo.get("issue_tracker")
         self._cached_component_id = NOT_COMPUTED
         self._cached_template_id = NOT_COMPUTED
@@ -352,6 +363,7 @@ def all_clients() -> List[CloudClient]:
     return [client for client in clients if client]
 
 
-clients = sorted(all_clients())
-table_contents = generate_table_contents(clients)
-replace_content_in_readme(table_contents)
+if __name__ == "__main__":
+    clients = sorted(all_clients())
+    table_contents = generate_table_contents(clients)
+    replace_content_in_readme(table_contents)
